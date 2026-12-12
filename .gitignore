@@ -5,3 +5,4 @@ ranking.csv
 .installed-uv
 .preexisting-images
 harvest-export.zip
+__pycache__/
