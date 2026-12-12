@@ -6,5 +6,5 @@ export PATH="$HOME/.local/bin:$PATH"
 export DOCENT_SERVER_URL=http://localhost:8888 DOCENT_WEB_URL=http://localhost:3000
 DOCENT_API_KEY=$(cat .docent-key)
 export DOCENT_API_KEY
-uv run -q --with ./docent/docent --with requests python harvest.py "$@"
-uv run -q --with requests python rank.py
+uv run -q --python 3.12 --with ./docent/docent --with requests python harvest.py "$@"
+uv run -q --python 3.12 --with requests python rank.py

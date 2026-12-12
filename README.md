@@ -3,9 +3,18 @@
 Ranks your Claude Code and Codex sessions by how good a seed each would be for an RL environment, using a
 local [Docent](https://github.com/TransluceAI/docent) (Apache 2.0) with an OpenAI-compatible judge model.
 
+macOS and Linux:
+
 ```
 ./install.sh            # once: builds Docent's backend and worker in Docker, asks for the model API key
 ./run.sh --limit 30     # uploads the 30 most recent sessions and writes ranking.csv
+```
+
+Windows (PowerShell):
+
+```
+powershell -ExecutionPolicy Bypass -File install.ps1
+powershell -ExecutionPolicy Bypass -File run.ps1 --limit 30
 ```
 
 ## Compatibility
@@ -13,11 +22,22 @@ local [Docent](https://github.com/TransluceAI/docent) (Apache 2.0) with an OpenA
 | OS | Status |
 |---|---|
 | Linux x86_64 | tested (Fedora 44, Docker 29) |
-| macOS (Apple Silicon or Intel) | expected to work, untested; needs Docker Desktop or OrbStack, and git |
-| Windows | not supported (bash scripts); WSL2 untested |
+| macOS (Apple Silicon or Intel) | untested; needs Docker Desktop or OrbStack, and git |
+| Windows 10/11 | untested; needs Docker Desktop (WSL 2 backend) and Git for Windows |
 
-Needs about 6 GB of disk for the Docker images. Docent's web UI is not built (its public frontend does not
-build), so results come out as `ranking.csv`.
+All need Docker, git and internet access; `uv` (which provides Python 3.12) is installed if missing.
+
+## Disk space
+
+| Item | Size |
+|---|---|
+| Docker images (backend and worker share layers, Postgres with pgvector, Redis) | about 1.8 GB |
+| Docker build cache, while building (`docker builder prune` frees it) | about 1-2 GB |
+| Database | about 1 MB per session |
+| This repo and the Docent source | under 10 MB |
+
+Docker Desktop itself is not counted. Docent's web UI is not built (its public frontend does not build), so
+results come out as `ranking.csv`.
 
 ## Changes to Docent
 
