@@ -17,6 +17,14 @@ powershell -ExecutionPolicy Bypass -File install.ps1
 powershell -ExecutionPolicy Bypass -File run.ps1 --limit 30
 ```
 
+## Uninstall
+
+`./uninstall.sh` (or `uninstall.ps1`) removes only what install added: this project's Docent containers,
+its database (the uploaded sessions), the images it built, the Docent source, the Postgres and Redis images
+if install pulled them and nothing else uses them, and uv if install added it. Other Docker images,
+containers, volumes and `ranking.csv` are kept. Docker's shared build cache is kept too; `docker builder
+prune` frees it but also clears other projects' cache.
+
 ## Compatibility
 
 | OS | Status |

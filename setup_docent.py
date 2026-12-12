@@ -84,10 +84,25 @@ def create_key() -> None:
     keyfile.write_text(post("api-keys", {"name": "harvest"})["api_key"])
 
 
+# Pulled, not built, so other projects may use them too. uninstall.py removes them only if they were
+# not on this machine before the first install.
+SHARED_IMAGES = ["pgvector/pgvector:pg15", "redis:alpine"]
+
+
+def record_preexisting_images() -> None:
+    marker = HERE / ".preexisting-images"
+    if marker.exists():
+        return
+    present = [img for img in SHARED_IMAGES
+               if subprocess.run(["docker", "image", "inspect", img], capture_output=True).returncode == 0]
+    marker.write_text("\n".join(present))
+
+
 def main() -> None:
     clone()
     write_env()
-    run("docker", "compose", "up", "-d", "--build", "backend", "worker", cwd=DOCENT)
+    record_preexisting_images()
+    run("docker", "compose", "-p", "trace-harvest", "up", "-d", "--build", "backend", "worker", cwd=DOCENT)
     wait_for_server()
     run("docker", "exec", "docent_backend", "sh", "-c", "cd /app && alembic upgrade head")
     create_key()

@@ -2,3 +2,5 @@ docent/
 .docent-key
 .collection
 ranking.csv
+.installed-uv
+.preexisting-images
