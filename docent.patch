@@ -1,0 +1,376 @@
+diff --git a/Dockerfile.backend b/Dockerfile.backend
+index 271b329..0d642f4 100644
+--- a/Dockerfile.backend
++++ b/Dockerfile.backend
+@@ -18,7 +18,8 @@ COPY docent docent
+ # Convert uv.lock to a locked requirements.txt that pip can install
+ COPY pyproject.toml .
+ COPY uv.lock .
+-RUN uv export --format requirements-txt > requirements.txt
++# The locked tokenizers 0.13.3 has no Python 3.12 wheel; use one that does.
++RUN uv export --format requirements-txt --no-hashes | sed 's/^tokenizers==.*/tokenizers==0.20.3/' > requirements.txt
+ # Then install the requirements.txt
+ RUN uv pip install --system -r requirements.txt
+ 
+diff --git a/docent_core/_llm_util/providers/openai.py b/docent_core/_llm_util/providers/openai.py
+index 532c168..1e4adf0 100644
+--- a/docent_core/_llm_util/providers/openai.py
++++ b/docent_core/_llm_util/providers/openai.py
+@@ -197,7 +197,7 @@ async def get_openai_chat_completion_streaming_async(
+     reasoning_effort: Literal["low", "medium", "high"] | None = None,
+     logprobs: bool = False,
+     top_logprobs: int | None = None,
+-    timeout: float = 30.0,
++    timeout: float = 300.0,
+ ):
+     input_messages = _parse_chat_messages(messages)
+     input_tools = _parse_tools(tools) if tools else omit
+diff --git a/docent_core/_llm_util/providers/preferences.py b/docent_core/_llm_util/providers/preferences.py
+index 3cf64e0..6b15d75 100644
+--- a/docent_core/_llm_util/providers/preferences.py
++++ b/docent_core/_llm_util/providers/preferences.py
+@@ -12,6 +12,7 @@ logger = get_logger(__name__)
+ # Global mapping of model names to their context window sizes (in tokens)
+ # More specific names should come first, because we take the first one that matches a prefix
+ MODEL_CONTEXT_WINDOWS = {
++    "deepseek": 128_000,
+     # OpenAI
+     "gpt-5": 400_000,
+     # Anthropic
+@@ -96,13 +97,12 @@ class ProviderPreferences(BaseModel):
+         """Models that can be used for chat if the user does not provide their own API key."""
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="gpt-5",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -111,9 +111,8 @@ class ProviderPreferences(BaseModel):
+         """Models that can be used for chat if the user provides their own API key."""
+         return [
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-lite",
+-                reasoning_effort="low",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -126,19 +125,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="o1",
+-                reasoning_effort="medium",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -151,16 +147,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="gpt-4o-2024-08-06",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -173,19 +169,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="low",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="low",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="o1",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -198,19 +191,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="low",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="low",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="o1",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -223,19 +213,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="o1",
+-                reasoning_effort="medium",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -248,16 +235,16 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="gpt-4o-2024-08-06",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -271,13 +258,11 @@ class ProviderPreferences(BaseModel):
+         return [
+             ModelOption(
+                 provider="openai",
+-                model_name="gpt-5",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -290,19 +275,17 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+                 reasoning_effort=None,
+             ),
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+             ModelOption(
+                 provider="openai",
+-                model_name="o1",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -316,8 +299,7 @@ class ProviderPreferences(BaseModel):
+         return [
+             ModelOption(
+                 provider="openai",
+-                model_name="o3-mini",
+-                reasoning_effort="medium",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -331,8 +313,7 @@ class ProviderPreferences(BaseModel):
+         return [
+             ModelOption(
+                 provider="openai",
+-                model_name="o4-mini",
+-                reasoning_effort="medium",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -345,9 +326,8 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -360,9 +340,8 @@ class ProviderPreferences(BaseModel):
+         """
+         return [
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash-preview-05-20",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -375,16 +354,15 @@ class ProviderPreferences(BaseModel):
+         return [
+             ModelOption(
+                 provider="openai",
+-                model_name="gpt-5",
+-                reasoning_effort="low",
++                model_name="deepseek-v4.1-flash",
+             ),
+             # ModelOption(
+             #     provider="openai",
+-            #     model_name="gpt-4.1",
++            #     model_name="deepseek-v4.1-flash",
+             # ),
+             # ModelOption(
+-            #     provider="anthropic",
+-            #     model_name="claude-sonnet-4-20250514",
++            #     provider="openai",
++            #     model_name="deepseek-v4.1-flash",
+             # ),
+         ]
+ 
+@@ -393,13 +371,12 @@ class ProviderPreferences(BaseModel):
+         """Judge models that any user can access without providing their own API key"""
+ 
+         return [
+-            ModelOption(provider="openai", model_name="gpt-5", reasoning_effort="medium"),
+-            ModelOption(provider="openai", model_name="gpt-5", reasoning_effort="low"),
+-            ModelOption(provider="openai", model_name="gpt-5-mini", reasoning_effort="medium"),
++            ModelOption(provider="openai", model_name="deepseek-v4.1-flash"),
++            ModelOption(provider="openai", model_name="deepseek-v4.1-flash", reasoning_effort="low"),
++            ModelOption(provider="openai", model_name="deepseek-v4.1-flash"),
+             ModelOption(
+-                provider="anthropic",
+-                model_name="claude-sonnet-4-20250514",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+@@ -410,9 +387,8 @@ class ProviderPreferences(BaseModel):
+ 
+         return [
+             ModelOption(
+-                provider="google",
+-                model_name="gemini-2.5-flash",
+-                reasoning_effort="medium",
++                provider="openai",
++                model_name="deepseek-v4.1-flash",
+             ),
+         ]
+ 
+diff --git a/docent_core/_worker/constants.py b/docent_core/_worker/constants.py
+index cd9a8af..ea42620 100644
+--- a/docent_core/_worker/constants.py
++++ b/docent_core/_worker/constants.py
+@@ -1,7 +1,7 @@
+ from enum import Enum
+ 
+ WORKER_QUEUE_NAME = "docent_worker_queue"
+-JOB_TIMEOUT_SECONDS = 10 * 60  # 10 minutes
++JOB_TIMEOUT_SECONDS = 6 * 60 * 60  # 6 hours: a slow judge model scoring many runs
+ 
+ 
+ class WorkerFunction(str, Enum):
+diff --git a/docent_core/docent/ai_tools/rubric/rubric.py b/docent_core/docent/ai_tools/rubric/rubric.py
+index 7330ea7..ae7567d 100644
+--- a/docent_core/docent/ai_tools/rubric/rubric.py
++++ b/docent_core/docent/ai_tools/rubric/rubric.py
+@@ -265,7 +265,7 @@ async def evaluate_rubric(
+         prompt_resolvers,
+         [rubric.judge_model],
+         max_new_tokens=8192,
+-        timeout=180.0,
++        timeout=600.0,
+         use_cache=True,
+         api_key_overrides=api_key_overrides,
+         completion_callback=(
