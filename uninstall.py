@@ -41,7 +41,7 @@ def main() -> None:
     shutil.rmtree(DOCENT, ignore_errors=True)
     for name in (".docent-key", ".collection", ".preexisting-images"):
         (HERE / name).unlink(missing_ok=True)
-    print("Done. ranking.csv is kept; delete this folder when you no longer need it.")
+    print("Done. ranking.csv and harvest-export.zip are kept; delete this folder when you no longer need it.")
 
 
 if __name__ == "__main__":

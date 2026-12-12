@@ -8,12 +8,16 @@ average undergraduate (the Terminal-Bench bar).
 from __future__ import annotations
 
 import csv
+import json
 import os
 import sys
 import time
+import zipfile
 from pathlib import Path
 
 import requests
+
+EXPORT_MIN_SCORE = 6   # runs scoring at least this go into harvest-export.zip
 
 RUBRIC = """\
 Decide whether this coding-agent session contains a good seed for a reinforcement-learning task.
@@ -84,6 +88,16 @@ def main() -> None:
         w.writeheader()
         w.writerows(rows)
     print(f"rank: wrote ranking.csv ({len(rows)} runs)")
+
+    # Bundle the ranking and the (already masked) transcripts of the best runs, to send to someone.
+    best = [r for r in state["results"] if (r.get("output", {}).get("score") or 0) >= EXPORT_MIN_SCORE]
+    with zipfile.ZipFile("harvest-export.zip", "w", zipfile.ZIP_DEFLATED) as z:
+        z.write("ranking.csv")
+        for r in best:
+            run = runs[r["agent_run_id"]]
+            name = f"{int(r['output']['score']):02d}-{run.get('name', r['agent_run_id'])}".replace("/", "of").replace(" ", "_")
+            z.writestr(f"runs/{name.replace(':', '-')}.json", json.dumps({"judge": r["output"], "run": run}, indent=1))
+    print(f"rank: wrote harvest-export.zip ({len(best)} runs scoring {EXPORT_MIN_SCORE}+, plus ranking.csv)")
     for row in rows[:10]:
         print(f"{row['score']:>3}  {row['label']:<6}  {row['name']}  {row['project']}")
     if not rows:

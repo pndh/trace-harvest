@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 
 from docent import Docent
@@ -20,8 +21,32 @@ MAX_RUN = 60_000       # characters per agent run (~15k tokens); longer sessions
 MIN_TURNS = 4          # skip sessions shorter than this
 
 
+HOME = str(Path.home())
+USER = Path.home().name
+SECRETS = [
+    (r"-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?(-----END [A-Z ]*PRIVATE KEY-----|$)", "[PRIVATE KEY]"),
+    (r"\b(sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16}|AIza[\w-]{35}"
+     r"|xox[abpr]-[\w-]{10,}|hf_\w{30,}|glpat-[\w-]{20,}|eyJ[\w-]+\.[\w-]+\.[\w-]+)", "[SECRET]"),
+    (r"(?i)\b([\w-]*(?:key|secret|token|passw(?:or)?d)[\w-]*)([\"']?\s*[=:]\s*[\"']?)[^\s\"',}]{6,}", r"\1\2[SECRET]"),
+    (r"(?i)\b(bearer|basic)\s+[\w.~+/=-]{12,}", r"\1 [SECRET]"),
+    (r"://[^/\s:@]+:[^/\s@]+@", "://[SECRET]@"),
+    (r"[\w.+-]+@([\w-]+(\.[\w-]+)+|(?=\s))", "[EMAIL]"),
+    (r"(?<![\d.])(\d{1,3}\.){3}\d{1,3}(?![\d.])", "[IP]"),
+]
+
+
+def redact(text: str) -> str:
+    """Mask common secrets, emails, IPs and the local username before anything leaves the machine."""
+    for pattern, repl in SECRETS:
+        text = re.sub(pattern, repl, text)
+    text = text.replace(HOME, "~")
+    if len(USER) >= 4:
+        text = re.sub(rf"(?i)(?:(?<![^\W_])|(?<=\\[nt])){re.escape(USER)}(?![^\W_])", "USER", text)
+    return text
+
+
 def clip(text: str, n: int = MAX_MSG) -> str:
-    text = text.strip()
+    text = redact(text).strip()
     return text if len(text) <= n else text[: n // 2] + "\n[... truncated ...]\n" + text[-n // 2:]
 
 
@@ -124,8 +149,8 @@ def main() -> None:
             runs.append(AgentRun(
                 name=f"{agent}:{path.stem[:8]}" + (f" part {i + 1}/{len(parts)}" if len(parts) > 1 else ""),
                 transcripts=[Transcript(messages=[parse_chat_message(m) for m in part])],
-                metadata={"agent": agent, "project": project, "session": path.stem,
-                          "part": i + 1, "parts": len(parts), "file": str(path)},
+                metadata={"agent": agent, "project": redact(project), "session": path.stem,
+                          "part": i + 1, "parts": len(parts), "file": redact(str(path))},
             ))
     print(f"harvest: {len(runs)} agent runs")
 
