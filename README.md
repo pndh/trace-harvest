@@ -12,7 +12,7 @@ local [Docent](https://github.com/TransluceAI/docent) (Apache 2.0) with an OpenA
 
 | OS | Status |
 |---|---|
-| Linux x86_64 | tested (Fedora 44, Docker 28) |
+| Linux x86_64 | tested (Fedora 44, Docker 29) |
 | macOS (Apple Silicon or Intel) | expected to work, untested; needs Docker Desktop or OrbStack, and git |
 | Windows | not supported (bash scripts); WSL2 untested |
 
